@@ -1,0 +1,565 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/J2EE/EJB40/SessionLocal.java to edit this template
+ */
+package sessionPack;
+
+import Entity.Course;
+import Entity.Studentmaster;
+import Entity.Subject;
+import jakarta.ejb.Local;
+import java.util.List;
+
+/**
+ *
+ * @author LENOVO
+ */
+@Local
+public interface studentSessionBeanLocal {
+    
+    public void addStudemt(Studentmaster sm);
+    
+    public List<Studentmaster> getAllStudents();
+    
+    public List<Subject> getAllSubjects();
+ 
+    public List<Course> getAllCourses();
+    
+    public void deleteStudent(Studentmaster s);
+}
+
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/J2EE/EJB40/StatelessEjbClass.java to edit this template
+ */
+package sessionPack;
+
+import Entity.Course;
+import Entity.Studentmaster;
+import Entity.Subject;
+import jakarta.ejb.Stateless;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import java.util.List;
+
+/**
+ *
+ * @author LENOVO
+ */
+@Stateless
+public class studentSessionBean implements studentSessionBeanLocal {
+
+    @PersistenceContext(unitName = "my_persistence_unit")
+    EntityManager em;
+
+    @Override
+    public void addStudemt(Studentmaster sm) {
+        em.persist(sm);
+    }
+
+    @Override
+    public List<Studentmaster> getAllStudents() {
+        return em.createNamedQuery("Studentmaster.findAll").getResultList();
+    }
+
+    @Override
+    public List<Subject> getAllSubjects() {
+        return em.createNamedQuery("Subject.findAll").getResultList();
+    }
+
+    // Add business logic below. (Right-click in editor and choose
+    // "Insert Code > Add Business Method")
+    @Override
+    public List<Course> getAllCourses() {
+        return em.createNamedQuery("Course.findAll").getResultList();
+    }
+
+    @Override
+    public void deleteStudent(Studentmaster s) {
+        em.remove(em.merge(s));
+    }
+}
+
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/J2EE/EJB40/SessionLocal.java to edit this template
+ */
+package sessionPack;
+
+import Entity.Login;
+import jakarta.ejb.Local;
+
+/**
+ *
+ * @author LENOVO
+ */
+@Local
+public interface loginSessionBeanLocal {
+        public Login loginPerform(String username, String password);
+}
+
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/J2EE/EJB40/StatelessEjbClass.java to edit this template
+ */
+package sessionPack;
+
+import Entity.Login;
+import jakarta.ejb.Stateless;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
+/**
+ *
+ * @author LENOVO
+ */
+@Stateless
+public class loginSessionBean implements loginSessionBeanLocal {
+
+    @PersistenceContext(unitName = "my_persistence_unit")
+    EntityManager em;
+
+    @Override
+    public Login loginPerform(String username, String password) {
+        return em.createQuery(
+                "SELECT l FROM Login l WHERE l.username = :u AND l.password = :p",
+                Login.class)
+                .setParameter("u", username)
+                .setParameter("p", password)
+                .getSingleResult();
+    }
+
+}
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/JSF/JSFManagedBean.java to edit this template
+ */
+package jsfPack;
+
+import Entity.Course;
+import Entity.Studentmaster;
+import Entity.Subject;
+import jakarta.ejb.EJB;
+import jakarta.inject.Named;
+import jakarta.enterprise.context.SessionScoped;
+import jakarta.inject.Inject;
+import java.io.Serializable;
+import java.util.List;
+import sessionPack.studentSessionBeanLocal;
+
+/**
+ *
+ * @author LENOVO
+ */
+@Named(value = "studentJSFManagedBean")
+@SessionScoped
+public class studentJSFManagedBean implements Serializable {
+
+    @Inject
+    private studentSessionBeanLocal studentMB;
+
+    private Studentmaster sm = new Studentmaster();
+
+    // for subjects
+    private List<Subject> selectedSubjects;
+
+    // getters & setters
+    public void setStudent(Studentmaster student) {
+        this.sm = student;
+    }
+
+    public Studentmaster getStudent() {
+        return sm;
+    }
+
+    public String save() {
+        sm.setSubjectCollection(selectedSubjects);
+        Course course = studentMB.getAllCourses()
+                .stream()
+                .filter(c -> c.getCourseid().equals(selectedCourseId))
+                .findFirst()
+                .orElse(null);
+
+        sm.setCourseid(course);
+        studentMB.addStudemt(sm);
+        sm = new Studentmaster();          // 🔥 IMPORTANT
+        selectedSubjects = null;           // reset checkbox
+
+        return "";
+    }
+
+    public List<Studentmaster> display() {
+        return studentMB.getAllStudents();
+    }
+
+    public List<Subject> getSubjects() {
+        return studentMB.getAllSubjects();
+    }
+
+    // Getter & Setter
+    public List<Subject> getSelectedSubjects() {
+        return selectedSubjects;
+    }
+
+    public void setSelectedSubjects(List<Subject> selectedSubjects) {
+        this.selectedSubjects = selectedSubjects;
+    }
+
+    private Integer selectedCourseId;
+
+    public Integer getSelectedCourseId() {
+        return selectedCourseId;
+    }
+
+    public void setSelectedCourseId(Integer selectedCourseId) {
+        this.selectedCourseId = selectedCourseId;
+    }
+
+    public List<Course> getCourses() {
+        return studentMB.getAllCourses();
+    }
+
+    public void delete(Studentmaster s) {
+        studentMB.deleteStudent(s);
+    }
+}
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/JSF/JSFManagedBean.java to edit this template
+ */
+package jsfPack;
+
+import Entity.Login;
+import jakarta.ejb.EJB;
+import jakarta.inject.Named;
+import jakarta.enterprise.context.SessionScoped;
+import jakarta.faces.application.FacesMessage;
+import jakarta.faces.context.FacesContext;
+import java.io.Serializable;
+import sessionPack.loginSessionBeanLocal;
+
+/**
+ *
+ * @author LENOVO
+ */
+@Named(value = "loginJSFManagedBean")
+@SessionScoped
+public class loginJSFManagedBean implements Serializable {
+
+    @EJB
+    private loginSessionBeanLocal loginSessionBean;
+
+    private String username;
+    private String password;
+
+    private Login user;
+
+    public String login() {
+
+        user = loginSessionBean.loginPerform(username, password);
+
+        if (user != null) {
+
+            return "displayStudent?faces-redirect=true"; // success page
+
+        } else {
+
+            FacesContext.getCurrentInstance().addMessage(
+                    null,
+                    new FacesMessage("Login Failed: Invalid Username or Password")
+            );
+
+            return null;
+        }
+    }
+
+    public String logout() {
+        FacesContext.getCurrentInstance().getExternalContext().invalidateSession();
+        return "login?faces-redirect=true";
+    }
+
+    // getters and setters
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public Login getUser() {
+        return user;
+    }
+
+    public loginJSFManagedBean() {
+    }
+
+}
+
+
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core">
+    <h:head>
+        <title>Facelet Title</title>
+    </h:head>
+    <h:body>
+        Add Students
+        <h:form>
+            Enter Student Name : 
+            <h:inputText value="#{studentJSFManagedBean.student.studentname}" /><br/><br/>
+            Select Subjects : 
+            <h:selectManyCheckbox value="#{studentJSFManagedBean.selectedSubjects}">
+                <f:selectItems
+                    value="#{studentJSFManagedBean.subjects}"
+                    var="sub"
+                    itemValue="#{sub}"
+                    itemLabel="#{sub.subjectname}"
+                    />
+            </h:selectManyCheckbox>
+            <br/><br/>
+
+            Select Course :
+
+            <h:selectOneMenu value="#{studentJSFManagedBean.selectedCourseId}">
+                <f:selectItems value="#{studentJSFManagedBean.courses}"
+                               var="c"
+                               itemValue="#{c.courseid}"
+                               itemLabel="#{c.coursename}" />
+            </h:selectOneMenu>
+            <br/><br/>
+
+            <h:commandButton value="Add Student" action="#{studentJSFManagedBean.save}"/>
+
+        </h:form>
+    </h:body>
+</html>
+
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets">
+    <h:head>
+        <title>Facelet Title</title>
+    </h:head>
+    <h:body>
+        Hello from Facelets
+        <h:form>
+            <h:dataTable border="1" value="#{studentJSFManagedBean.display()}" var="s" width="150">
+
+                <h:column>#{s.studentname}</h:column>
+                <h:column>#{s.courseid.coursename}</h:column>
+                <h:column>
+                    <ui:repeat value="#{s.subjectCollection}" var="sub">
+                        #{sub.subjectname}<br/>
+                    </ui:repeat>
+
+                </h:column>
+                <h:column>
+                    <h:commandButton value="Delete"
+                                     action="#{studentJSFManagedBean.delete(s)}"
+                                 onclick="return confirm('Are you sure?')" />
+                </h:column>
+            </h:dataTable>
+        </h:form>
+    </h:body>
+</html>
+
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html">
+    <h:head>
+        <title>Facelet Title</title>
+    </h:head>
+    <h:body>
+        <h:form>
+            Username:
+            <h:inputText value="#{loginJSFManagedBean.username}" />
+            <br/><br/>
+
+            Password:
+            <h:inputSecret value="#{loginJSFManagedBean.password}" />
+            <br/><br/>
+
+            <h:commandButton value="Login" action="#{loginJSFManagedBean.login}" />
+        </h:form>
+    </h:body>
+</html>
+
+
+
+======== movie =====
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/JSF/JSFManagedBean.java to edit this template
+ */
+package Beans;
+
+import entity.MovieTheater;
+import entity.Moviemaster;
+import entity.Theatermaster;
+import jakarta.ejb.EJB;
+import jakarta.inject.Named;
+import jakarta.enterprise.context.SessionScoped;
+import java.io.Serializable;
+import java.util.List;
+import javax.print.DocFlavor;
+import movieSessionPack.movieSessionBeanLocal;
+
+/**
+ *
+ * @author ASUS
+ */
+@Named(value = "jSFManagedBean")
+@SessionScoped
+public class JSFManagedBean implements Serializable {
+
+    private Moviemaster movie = new Moviemaster();
+    private MovieTheater movieth = new MovieTheater();
+    private Theatermaster theater = new Theatermaster();
+    private List<Moviemaster> movielist;
+    private List<MovieTheater> moviethlist;
+    private List<Theatermaster> theaterlist;
+
+    private Integer selectedMovieId;
+    private Integer selectedTheaterId;
+
+    @EJB
+    private movieSessionBeanLocal movieSessionBean;
+
+    public Moviemaster getMoviemaster() {
+        return movie;
+    }
+
+    public void setMoviemaster(Moviemaster movie) {
+        this.movie = movie;
+    }
+
+    public Integer getSelectedMovieId() {
+        return selectedMovieId;
+    }
+
+    public void setSelectedMovieId(Integer selectedMovieId) {
+        this.selectedMovieId = selectedMovieId;
+    }
+
+    public List<Moviemaster> getMoviemasters() {
+        movielist = movieSessionBean.getMovie();
+        return movielist;
+    }
+
+    public MovieTheater getMovieTheater() {
+        return movieth;
+    }
+
+    public void setMovieTheater(MovieTheater movieth) {
+        this.movieth = movieth;
+    }
+
+    public List<MovieTheater> getMovieTheaters() {
+        moviethlist = movieSessionBean.getMovieTheater();
+        return moviethlist;
+    }
+
+    public Theatermaster getTheater() {
+        return theater;
+    }
+
+    public void setTheater(Theatermaster theater) {
+        this.theater = theater;
+    }
+
+    public Integer getSelectedTheaterId() {
+        return selectedTheaterId;
+    }
+
+    public void setSelectedTheaterId(Integer selectedTheaterId) {
+        this.selectedTheaterId = selectedTheaterId;
+    }
+
+    public List<Theatermaster> getTheaterslist() {
+        theaterlist = movieSessionBean.getTheatermaster();
+        return theaterlist;
+    }
+
+    public String save() {
+        movieSessionBean.AddMovie(movie);
+        return "";
+    }
+
+    public String tsave() {
+
+        Moviemaster m = new Moviemaster();
+        m.setMid(selectedMovieId);
+
+        Theatermaster t = new Theatermaster();
+        t.setTid(selectedTheaterId);
+
+        movieth.setMid(m);
+        movieth.setTid(t);
+
+        movieSessionBean.addMovieTheater(movieth);
+        return "";
+    }
+
+    /**
+     * Creates a new instance of JSFManagedBean
+     */
+    public JSFManagedBean() {
+    }
+
+}
+
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+    <h:head>
+        <title>Facelet Title</title>
+    </h:head>
+    <h:body>
+        Hello from theater!!!!
+        <h:form>
+            select movie :
+            <h:selectOneMenu value="#{jSFManagedBean.selectedMovieId}">
+                <f:selectItem itemLabel="---select movie---" value="#{null}" />
+                <f:selectItems value="#{jSFManagedBean.moviemasters}" 
+                               var="m"
+                               itemLabel="#{m.mname}"
+                               itemValue="#{m.mid}" />
+
+            </h:selectOneMenu>
+
+            select theater : 
+            <h:selectOneMenu value="#{jSFManagedBean.selectedTheaterId}">
+                <f:selectItem itemLabel="---select theater---" />
+                <f:selectItems value="#{jSFManagedBean.theaterslist}"
+                               var="t"
+                               itemLabel="#{t.tname}"
+                               itemValue="#{t.tid}" />
+            </h:selectOneMenu>
+
+            <h:commandButton value="save" action="#{jSFManagedBean.tsave()}" />
+        </h:form>
+    </h:body>
+</html>
+
